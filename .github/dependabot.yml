@@ -8,3 +8,6 @@ updates:
       time: "12:00"
     cooldown:
       default-days: 3
+    # infra refs move with the embeds in the update-infra PR.
+    ignore:
+      - dependency-name: "ptsouchlos/infra*"
