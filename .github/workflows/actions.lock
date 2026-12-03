@@ -5,7 +5,7 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/ci.yml':
         - 'actions/checkout@v4.4.0'
-        - 'ptsouchlos/infra@v1.10.0'
+        - 'ptsouchlos/infra@v1.13.1'
     '.github/workflows/documentation.yaml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v4.4.0'
@@ -32,9 +32,9 @@ dependencies:
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'hendrikmuhs/ccache-action@v1.2.25':
-        ref: 'v1.2.25'
-        commit: 'sha1-dbeefd73e8e2ffc1bbc412570072735eb4db3607'
+    'hendrikmuhs/ccache-action@v1.2.26':
+        ref: 'v1.2.26'
+        commit: 'sha1-e91f31892a1d1b8c44424b1a94c0b7f52d337168'
         owner_id: 7126422
         repo_id: 319035161
     'ilammy/msvc-dev-cmd@v1.13.0':
@@ -42,17 +42,23 @@ dependencies:
         commit: 'sha1-0b201ec74fa43914dc39ae48a89fd1d8cb592756'
         owner_id: 1256587
         repo_id: 212181767
+    'kunobi-ninja/kache-action@v1':
+        ref: 'v1'
+        commit: 'sha1-061011817fd04b0e460f79d6bb3c115b1fc8f029'
+        owner_id: 227648351
+        repo_id: 1159487598
     'peaceiris/actions-gh-pages@v3.9.3':
         ref: 'v3.9.3'
         commit: 'sha1-373f7f263a76c20808c831209c920827a82a2847'
         owner_id: 30958501
         repo_id: 187915200
-    'ptsouchlos/infra@v1.10.0':
-        ref: 'v1.10.0'
-        commit: 'sha1-3a9101079fe67a0bfe77c220f3ffbe20c55a7d96'
+    'ptsouchlos/infra@v1.13.1':
+        ref: 'v1.13.1'
+        commit: 'sha1-0a023a1ab8a81d1a78c48828944f00b49d7276f0'
         owner_id: 6591180
         repo_id: 1270714317
         uses:
             - 'actions/cache@v6.1.0'
-            - 'hendrikmuhs/ccache-action@v1.2.25'
+            - 'hendrikmuhs/ccache-action@v1.2.26'
             - 'ilammy/msvc-dev-cmd@v1.13.0'
+            - 'kunobi-ninja/kache-action@v1'
