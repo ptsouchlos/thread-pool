@@ -51,88 +51,106 @@ namespace dp {
                 throw std::invalid_argument("dp::thread_pool requires at least one thread");
             }
             std::size_t current_id = 0;
-            for (std::size_t i = 0; i < number_of_threads; ++i) {
-                priority_queue_.push_back(size_t(current_id));
-                try {
-                    threads_.emplace_back([&, id = current_id,
-                                           init](const std::stop_token& stop_tok) {
-                        // invoke the init function on the thread
-                        try {
-                            std::invoke(init, id);
-                        } catch (...) {
-                            // suppress exceptions
-                        }
+            try {
+                for (std::size_t i = 0; i < number_of_threads; ++i) {
+                    priority_queue_.push_back(size_t(current_id));
+                    try {
+                        threads_.emplace_back([&, id = current_id,
+                                               init](const std::stop_token& stop_tok) {
+                            // invoke the init function on the thread
+                            try {
+                                std::invoke(init, id);
+                            } catch (...) {
+                                // suppress exceptions
+                            }
 
-                        // Don't touch shared resources until the pool ctor has finished sizing
-                        // them. If a thread fails to start, then tasks and the priority queue get
-                        // shrunk while earlier workers are already running.
-                        startup_complete_.wait(false, std::memory_order_acquire);
-
-                        do {
-                            // wait until signaled
-                            tasks_[id].signal.acquire();
+                            // Don't touch shared resources until the pool ctor has finished sizing
+                            // them. If a thread fails to start, then tasks and the priority queue
+                            // get shrunk while earlier workers are already running.
+                            startup_complete_.wait(false, std::memory_order_acquire);
 
                             do {
-                                // invoke the task
-                                while (auto task = tasks_[id].tasks.pop_front()) {
-                                    // decrement the unassigned tasks as the task is now going
-                                    // to be executed
-                                    unassigned_tasks_.fetch_sub(1, std::memory_order_release);
-                                    // invoke the task
-                                    std::invoke(std::move(task.value()));
-                                    // the above task can push more work onto the pool, so we
-                                    // only decrement the in flights once the task has been
-                                    // executed because now it's now longer "in flight". Wake
-                                    // wait_for_tasks() only on the transition to zero. Checking
-                                    // in_flight_tasks_ separately from this decrement
-                                    // races with enqueue_task()'s own read-then-set
-                                    // of the same counter.
-                                    if (in_flight_tasks_.fetch_sub(1, std::memory_order_acq_rel) ==
-                                        1) {
-                                        in_flight_tasks_.notify_all();
-                                    }
-                                }
+                                // wait until signaled
+                                tasks_[id].signal.acquire();
 
-                                // try to steal a task
-                                for (std::size_t j = 1; j < tasks_.size(); ++j) {
-                                    const std::size_t index = (id + j) % tasks_.size();
-                                    if (auto task = tasks_[index].tasks.steal()) {
-                                        // steal a task
+                                do {
+                                    // invoke the task
+                                    while (auto task = tasks_[id].tasks.pop_front()) {
+                                        // decrement the unassigned tasks as the task is now going
+                                        // to be executed
                                         unassigned_tasks_.fetch_sub(1, std::memory_order_release);
+                                        // invoke the task
                                         std::invoke(std::move(task.value()));
+                                        // the above task can push more work onto the pool, so we
+                                        // only decrement the in flights once the task has been
+                                        // executed because now it's now longer "in flight". Wake
+                                        // wait_for_tasks() only on the transition to zero. Checking
+                                        // in_flight_tasks_ separately from this decrement
+                                        // races with enqueue_task()'s own read-then-set
+                                        // of the same counter.
                                         if (in_flight_tasks_.fetch_sub(
                                                 1, std::memory_order_acq_rel) == 1) {
                                             in_flight_tasks_.notify_all();
                                         }
-                                        // stop stealing once we have invoked a stolen task
-                                        break;
                                     }
-                                }
-                                // check if there are any unassigned tasks before rotating to the
-                                // front and waiting for more work
-                            } while (unassigned_tasks_.load(std::memory_order_acquire) > 0);
 
-                            priority_queue_.rotate_to_front(id);
+                                    // try to steal a task
+                                    for (std::size_t j = 1; j < tasks_.size(); ++j) {
+                                        const std::size_t index = (id + j) % tasks_.size();
+                                        if (auto task = tasks_[index].tasks.steal()) {
+                                            // steal a task
+                                            unassigned_tasks_.fetch_sub(1,
+                                                                        std::memory_order_release);
+                                            std::invoke(std::move(task.value()));
+                                            if (in_flight_tasks_.fetch_sub(
+                                                    1, std::memory_order_acq_rel) == 1) {
+                                                in_flight_tasks_.notify_all();
+                                            }
+                                            // stop stealing once we have invoked a stolen task
+                                            break;
+                                        }
+                                    }
+                                    // check if there are any unassigned tasks before rotating to
+                                    // the front and waiting for more work
+                                } while (unassigned_tasks_.load(std::memory_order_acquire) > 0);
 
-                        } while (!stop_tok.stop_requested());
-                    });
-                    // increment the thread id
-                    ++current_id;
+                                priority_queue_.rotate_to_front(id);
 
-                } catch (...) {
-                    // catch all
+                            } while (!stop_tok.stop_requested());
+                        });
+                        // increment the thread id
+                        ++current_id;
 
-                    // remove one item from the tasks
-                    tasks_.pop_back();
+                    } catch (...) {
+                        // catch all
 
-                    // remove our thread from the priority queue
-                    std::ignore = priority_queue_.pop_back();
+                        // remove one item from the tasks
+                        tasks_.pop_back();
+
+                        // remove our thread from the priority queue
+                        std::ignore = priority_queue_.pop_back();
+                    }
                 }
-            }
 
-            // emplace_back() above can also fail for every thread even when number_of_threads != 0.
-            if (threads_.empty()) {
-                throw std::runtime_error("dp::thread_pool: failed to start any worker threads");
+                // emplace_back() above can also fail for every thread even when
+                // number_of_threads != 0.
+                if (threads_.empty()) {
+                    throw std::runtime_error("dp::thread_pool: failed to start any worker threads");
+                }
+            } catch (...) {
+                // A throw here (e.g. priority_queue_.push_back() above) leaves the workers that
+                // did start parked on startup_complete_, and ~thread_pool() is not invoked for a
+                // failed construction. Stop them now while tasks_ and priority_queue_ are still
+                // alive, mirroring the destructor; threads_[i] owns queue tasks_[i], and no tasks
+                // can be enqueued yet, so wait_for_tasks() is unnecessary.
+                startup_complete_.store(true, std::memory_order_release);
+                startup_complete_.notify_all();
+                for (std::size_t i = 0; i < threads_.size(); ++i) {
+                    threads_[i].request_stop();
+                    tasks_[i].signal.release();
+                    threads_[i].join();
+                }
+                throw;
             }
 
             // Threads have been initialized so tasks_ and priority_queue_ are now final; release
