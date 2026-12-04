@@ -145,11 +145,7 @@ namespace dp {
                 // can be enqueued yet, so wait_for_tasks() is unnecessary.
                 startup_complete_.store(true, std::memory_order_release);
                 startup_complete_.notify_all();
-                for (std::size_t i = 0; i < threads_.size(); ++i) {
-                    threads_[i].request_stop();
-                    tasks_[i].signal.release();
-                    threads_[i].join();
-                }
+                stop_all_threads();
                 throw;
             }
 
@@ -160,14 +156,11 @@ namespace dp {
         }
 
         ~thread_pool() {
+            // wait for all tasks to finish
             wait_for_tasks();
 
             // stop all threads
-            for (std::size_t i = 0; i < threads_.size(); ++i) {
-                threads_[i].request_stop();
-                tasks_[i].signal.release();
-                threads_[i].join();
-            }
+            stop_all_threads();
         }
 
         /// thread pool is non-copyable
@@ -312,6 +305,14 @@ namespace dp {
         }
 
       private:
+        void stop_all_threads() {
+            for (std::size_t i = 0; i < threads_.size(); ++i) {
+                threads_[i].request_stop();
+                tasks_[i].signal.release();
+                threads_[i].join();
+            }
+        }
+
         template <typename Function>
         void enqueue_task(Function&& f) {
             auto i_opt = priority_queue_.copy_front_and_rotate_to_back();
