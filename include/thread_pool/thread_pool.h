@@ -63,6 +63,11 @@ namespace dp {
                             // suppress exceptions
                         }
 
+                        // Don't touch shared resources until the pool ctor has finished sizing
+                        // them. If a thread fails to start, then tasks and the priority queue get
+                        // shrunk while earlier workers are already running.
+                        startup_complete_.wait(false, std::memory_order_acquire);
+
                         do {
                             // wait until signaled
                             tasks_[id].signal.acquire();
@@ -127,9 +132,13 @@ namespace dp {
 
             // emplace_back() above can also fail for every thread even when number_of_threads != 0.
             if (threads_.empty()) {
-                throw std::runtime_error(
-                    "dp::thread_pool: failed to start any worker threads");
+                throw std::runtime_error("dp::thread_pool: failed to start any worker threads");
             }
+
+            // Threads have been initialized so tasks_ and priority_queue_ are now final; release
+            // the workers to start processing.
+            startup_complete_.store(true, std::memory_order_release);
+            startup_complete_.notify_all();
         }
 
         ~thread_pool() {
@@ -320,6 +329,7 @@ namespace dp {
         dp::thread_safe_queue<std::size_t> priority_queue_;
         // guarantee these get zero-initialized
         std::atomic_int_fast64_t unassigned_tasks_{0}, in_flight_tasks_{0};
+        std::atomic_bool startup_complete_{false};
     };
 
     /**
