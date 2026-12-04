@@ -5,7 +5,7 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/ci.yml':
         - 'actions/checkout@v7.0.1'
-        - 'ptsouchlos/infra@v1.13.1'
+        - 'ptsouchlos/infra@v1.14.0'
     '.github/workflows/documentation.yaml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
@@ -47,9 +47,9 @@ dependencies:
         commit: 'sha1-373f7f263a76c20808c831209c920827a82a2847'
         owner_id: 30958501
         repo_id: 187915200
-    'ptsouchlos/infra@v1.13.1':
-        ref: 'v1.13.1'
-        commit: 'sha1-0a023a1ab8a81d1a78c48828944f00b49d7276f0'
+    'ptsouchlos/infra@v1.14.0':
+        ref: 'v1.14.0'
+        commit: 'sha1-5534f78a5c4eea3a9436e6f2eff19b654ef3e50c'
         owner_id: 6591180
         repo_id: 1270714317
         uses:
