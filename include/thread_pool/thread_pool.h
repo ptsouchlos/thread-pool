@@ -359,10 +359,16 @@ namespace dp {
                 // This is a violation of the pre-condition.
                 // We cannot accept work from an arbitrary thread that is not the root producer or a
                 // worker in the pool
-                assert(thread_id_to_index_.contains(current_id));
+                // The map is written by workers during pool startup, so the read must go
+                // through the same mutex; the startup_complete_ gate does not order these.
+                std::size_t index;
+                {
+                    std::lock_guard lock(thread_id_map_mutex_);
+                    assert(thread_id_to_index_.contains(current_id));
+                    index = thread_id_to_index_.at(current_id);
+                }
                 // assign the task
-                tasks_[thread_id_to_index_.at(current_id)].tasks.emplace(
-                    std::forward<Function>(f));
+                tasks_[index].tasks.emplace(std::forward<Function>(f));
             }
 
             /**
