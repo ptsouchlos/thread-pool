@@ -75,11 +75,14 @@ TEST_CASE("work_stealing_deque: steal std::function while pushing") {
 
     auto supply_task = [&] {
         for (auto i = 0; i < max; i++) {
+            // count the task as pending before publishing it, so a worker can never
+            // observe an item it has drained before the supplier has counted it
+            pending_tasks.fetch_add(1, std::memory_order_release);
             deque.push_bottom([&count, i]() { count += i; });
             expected_sum += i;
-            pending_tasks.fetch_add(1, std::memory_order_release);
-            // wake all threads
-            if ((i + 1) % 8000 == 0) {
+            // wake all threads; the first wake is enough because each worker acquires
+            // exactly one signal, and a binary semaphore must not be over-released
+            if ((i + 1) == 8000) {
                 for (auto& signal : signals) signal.release();
             }
         }
@@ -88,9 +91,9 @@ TEST_CASE("work_stealing_deque: steal std::function while pushing") {
 
     auto task = [&](int id) {
         signals[id].acquire();
-        // exit only when the supplier has finished AND nothing is pending: a bare
-        // pending_tasks == 0 can occur while the supplier is between push_bottom and
-        // fetch_add, so it is not a safe exit condition on its own
+        // exit only when the supplier has finished AND nothing is pending: pending_tasks
+        // is legitimately 0 before the supplier's first push, so it is not a safe exit
+        // condition on its own
         while (!(supplier_done.load(std::memory_order_acquire) &&
                  pending_tasks.load(std::memory_order_acquire) == 0)) {
             auto value = deque.pop_top();
@@ -185,11 +188,14 @@ TEST_CASE("work_stealing_deque: steal std::move_only_function while pushing") {
 
     auto supply_task = [&] {
         for (auto i = 0; i < max; i++) {
+            // count the task as pending before publishing it, so a worker can never
+            // observe an item it has drained before the supplier has counted it
+            pending_tasks.fetch_add(1, std::memory_order_release);
             deque.push_bottom([&count, i]() { count += i; });
             expected_sum += i;
-            pending_tasks.fetch_add(1, std::memory_order_release);
-            // wake all threads
-            if (i % 1000 == 0) {
+            // wake all threads; the first wake is enough because each worker acquires
+            // exactly one signal, and a binary semaphore must not be over-released
+            if (i == 0) {
                 for (auto& signal : signals) signal.release();
             }
         }
@@ -198,9 +204,9 @@ TEST_CASE("work_stealing_deque: steal std::move_only_function while pushing") {
 
     auto task = [&](int id) {
         signals[id].acquire();
-        // exit only when the supplier has finished AND nothing is pending: a bare
-        // pending_tasks == 0 can occur while the supplier is between push_bottom and
-        // fetch_add, so it is not a safe exit condition on its own
+        // exit only when the supplier has finished AND nothing is pending: pending_tasks
+        // is legitimately 0 before the supplier's first push, so it is not a safe exit
+        // condition on its own
         while (!(supplier_done.load(std::memory_order_acquire) &&
                  pending_tasks.load(std::memory_order_acquire) == 0)) {
             auto value = deque.pop_top();
