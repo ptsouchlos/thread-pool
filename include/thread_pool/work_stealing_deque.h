@@ -78,6 +78,18 @@ namespace dp {
 
             [[nodiscard]] std::int64_t capacity() const noexcept { return size_; }
 
+            /**
+             * @brief Read the pointer currently in the slot at `index` without claiming it.
+             * @details Non-null means the slot still holds an unclaimed element; null means the
+             * element was already claimed (or never pushed). Relaxed: both the producer and the
+             * claimer use atomic operations on the same `std::atomic<T*>`, so a relaxed load
+             * reads the current value in the slot's modification order — there is no per-thread
+             * staleness to reason about.
+             */
+            [[nodiscard]] T* peek(const std::int64_t index) const {
+                return buffer_[index & mask_].load(relaxed);
+            }
+
             void store(const std::int64_t index, T&& value) {
                 auto* item = new T(std::move(value));
                 // release so the object write above pairs with the consumer's
@@ -150,8 +162,13 @@ namespace dp {
             auto top = top_.load(acquire);
             auto* buffer = buffer_.load(relaxed);
 
-            // check if the buffer is full
-            if (buffer->capacity() < (bottom - top) + 1) {
+            // Check if the buffer is full, or if the target slot still holds an unclaimed
+            // element. The latter is the case when the owner has won its index (top_ has
+            // passed it) but has not yet claimed the pointer — the gap between pop_top's CAS
+            // and its claim is unbounded. In that case the element must be relocated, not
+            // overwritten: an overwrite destroys the unclaimed element, and both its owner and
+            // this push's owner then spin forever on a null claim.
+            if (buffer->capacity() < (bottom - top) + 1 || buffer->peek(bottom) != nullptr) {
                 garbage_.emplace_back(std::exchange(buffer, resize(buffer)));
                 // release so a stealing consumer's buffer_.load(acquire) in pop_top pairs
                 // directly with this publish; the consumer may have already passed its
