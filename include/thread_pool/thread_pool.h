@@ -62,9 +62,6 @@ namespace dp {
                     try {
                         threads_.emplace_back([&, id = current_id,
                                                init](const std::stop_token& stop_tok) {
-                            tasks_[id].thread_id = std::this_thread::get_id();
-                            add_thread_id_to_map(tasks_[id].thread_id, id);
-
                             // invoke the init function on the thread
                             try {
                                 std::invoke(init, id);
@@ -76,6 +73,11 @@ namespace dp {
                             // them. If a thread fails to start, then tasks and the priority queue
                             // get shrunk while earlier workers are already running.
                             startup_complete_.wait(false, std::memory_order_acquire);
+
+                            // Only safe to touch tasks_ now: every ctor mutation of it is ordered
+                            // before the startup_complete_ release above.
+                            tasks_[id].thread_id = std::this_thread::get_id();
+                            add_thread_id_to_map(tasks_[id].thread_id, id);
 
                             do {
                                 // wait until signaled
