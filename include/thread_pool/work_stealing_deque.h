@@ -192,9 +192,6 @@ namespace dp {
          */
         std::optional<T> pop_top() {
             auto top = top_.load(acquire);
-            // this synchronizes with other release fences
-            // memory ops below this line cannot be reordered with ops above this line
-            std::atomic_thread_fence(seq_cst);
             auto bottom = bottom_.load(acquire);
 
             if (top < bottom) {
@@ -226,12 +223,10 @@ namespace dp {
             auto bottom = bottom_.load(relaxed) - 1;
             auto* buffer = buffer_.load(relaxed);
 
-            // prevent stealing
-            bottom_.store(bottom, relaxed);
-
-            // this synchronizes with other release fences
-            // memory ops below this line cannot be reordered
-            std::atomic_thread_fence(seq_cst);
+            // prevent stealing; seq_cst so the subsequent plain top_ read and buffer claims
+            // are ordered after this decrement, and the barrier is modeled by TSan (a
+            // standalone fence is not)
+            bottom_.store(bottom, seq_cst);
 
             auto top = top_.load(relaxed);
             if (top <= bottom) {
