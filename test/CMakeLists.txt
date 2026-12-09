@@ -65,6 +65,11 @@ if(NOT TEST_INSTALLED_VERSION)
         ${PROJECT_NAME} PRIVATE $<$<COMPILE_LANG_AND_ID:CXX,Clang,GNU>:-Wall -Wpedantic -Wextra
                              -Werror -Wno-deprecated>
     )
+    # GCC warns about std::hardware_destructive_interference_size in work_stealing_deque.h; the
+    # option is unknown to clang.
+    target_compile_options(
+        ${PROJECT_NAME} PRIVATE $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-Wno-interference-size>
+    )
     target_compile_options(${PROJECT_NAME} PRIVATE $<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/W4 /WX /wd4324>)
     target_compile_definitions(
         ${PROJECT_NAME} PRIVATE $<$<COMPILE_LANG_AND_ID:CXX,MSVC>:DOCTEST_CONFIG_USE_STD_HEADERS>
