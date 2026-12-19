@@ -53,7 +53,7 @@ Alternatively, you can use something like [CPM](https://github.com/TheLartians/C
 CPMAddPackage(
   NAME thread-pool
   GITHUB_REPOSITORY ptsouchlos/thread-pool
-  GIT_TAG 0.7.0 # change this to latest commit or release tag
+  GIT_TAG 0.8.0 # change this to latest commit or release tag
   OPTIONS
     "TP_BUILD_TESTS OFF"
     "TP_BUILD_BENCHMARKS OFF"
