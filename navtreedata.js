@@ -28,24 +28,25 @@ var NAVTREE =
     [ "Namespaces", "namespaces.html", [
       [ "Features", "index.html#autotoc_md0", null ],
       [ "Integration", "index.html#autotoc_md1", [
-        [ "CMake", "index.html#autotoc_md2", null ]
+        [ "vcpkg", "index.html#autotoc_md2", null ],
+        [ "CMake", "index.html#autotoc_md3", null ]
       ] ],
-      [ "Usage", "index.html#autotoc_md3", null ],
-      [ "Benchmarks", "index.html#autotoc_md4", [
-        [ "Machine Specs", "index.html#autotoc_md5", null ],
-        [ "Results", "index.html#autotoc_md6", [
-          [ "Summary", "index.html#autotoc_md7", null ],
-          [ "Details", "index.html#autotoc_md8", null ]
+      [ "Usage", "index.html#autotoc_md4", null ],
+      [ "Benchmarks", "index.html#autotoc_md5", [
+        [ "Machine Specs", "index.html#autotoc_md6", null ],
+        [ "Results", "index.html#autotoc_md7", [
+          [ "Summary", "index.html#autotoc_md8", null ],
+          [ "Details", "index.html#autotoc_md9", null ]
         ] ]
       ] ],
-      [ "Building", "index.html#autotoc_md9", [
-        [ "Build Options", "index.html#autotoc_md10", null ],
-        [ "Run clang-format", "index.html#autotoc_md11", null ],
-        [ "Build the documentation", "index.html#autotoc_md12", null ]
+      [ "Building", "index.html#autotoc_md10", [
+        [ "Build Options", "index.html#autotoc_md11", null ],
+        [ "Run clang-format", "index.html#autotoc_md12", null ],
+        [ "Build the documentation", "index.html#autotoc_md13", null ]
       ] ],
-      [ "Contributing", "index.html#autotoc_md13", null ],
-      [ "License", "index.html#autotoc_md14", null ],
-      [ "Author", "index.html#autotoc_md15", null ],
+      [ "Contributing", "index.html#autotoc_md14", null ],
+      [ "License", "index.html#autotoc_md15", null ],
+      [ "Author", "index.html#autotoc_md16", null ],
       [ "Namespace List", "namespaces.html", "namespaces_dup" ],
       [ "Namespace Members", "namespacemembers.html", [
         [ "All", "namespacemembers.html", null ],
@@ -74,5 +75,6 @@ var NAVTREEINDEX =
 "annotated.html"
 ];
 
-var SYNCONMSG = 'click to disable panel synchronisation';
-var SYNCOFFMSG = 'click to enable panel synchronisation';
+const SYNCONMSG = 'click to disable panel synchronization';
+const SYNCOFFMSG = 'click to enable panel synchronization';
+const LISTOFALLMEMBERS = 'List of all members';

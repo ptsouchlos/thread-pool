@@ -1,7 +1,6 @@
 var searchData=
 [
-  ['pop_5fback_0',['pop_back',['../d7/d54/classdp_1_1thread__safe__queue.html#aacb1c97dc6636fe676bf13859c3ed54f',1,'dp::thread_safe_queue']]],
-  ['pop_5ffront_1',['pop_front',['../d7/d54/classdp_1_1thread__safe__queue.html#afe0865db1c3894cb98b8a12ca0622bc0',1,'dp::thread_safe_queue']]],
-  ['push_5fback_2',['push_back',['../d7/d54/classdp_1_1thread__safe__queue.html#a52a8dc9f5f8491d9f0b81ae9e03eec29',1,'dp::thread_safe_queue']]],
-  ['push_5ffront_3',['push_front',['../d7/d54/classdp_1_1thread__safe__queue.html#a52879820b3bc27440b9519a7f9c9cd14',1,'dp::thread_safe_queue']]]
+  ['empty_0',['empty',['../d7/d54/classdp_1_1thread__safe__queue.html#adf7382848de806df252f3c62fdf14f3a',1,'dp::thread_safe_queue']]],
+  ['enqueue_1',['enqueue',['../d8/d6e/classdp_1_1thread__pool.html#a3844dd1970d5661578e0dfd990cd6adf',1,'dp::thread_pool']]],
+  ['enqueue_5fdetach_2',['enqueue_detach',['../d8/d6e/classdp_1_1thread__pool.html#aaa6848c9d582d4cb6852aa601ff7b263',1,'dp::thread_pool']]]
 ];
